@@ -182,12 +182,6 @@ function render(){
 }
 
 map.on('load', () => {
-  // Spanish names where the map has them
-  for (const l of map.getStyle().layers){
-    if (l.type === 'symbol' && l.layout && l.layout['text-field'] && l.source === 'openmaptiles'){
-      try { map.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get','name:es'], ['get','name']]); } catch {}
-    }
-  }
   map.addSource('atms', {type:'geojson', data:features(), cluster:true, clusterMaxZoom:12, clusterRadius:42, promoteId:'id'});
   const color = ['case', ['==',['get','off'],1], GREY,
     ['match', ['get','b'], 'caixa', BANKS.caixa.hex, 'sabadell', BANKS.sabadell.hex, 'bbva', BANKS.bbva.hex, BANKS.santander.hex]];
@@ -207,20 +201,28 @@ map.on('load', () => {
     layout:{'text-field':['get','lbl'],'text-font':['Noto Sans Bold'],'text-size':['interpolate',['linear'],['zoom'],14,9,17,12],'text-allow-overlap':true,'text-ignore-placement':true},
     paint:{'text-color':'#fff'}});
 
-  map.on('click', 'clusters', e => {
-    const f = e.features[0];
-    map.getSource('atms').getClusterExpansionZoom(f.properties.cluster_id).then(z => map.easeTo({center:f.geometry.coordinates, zoom:z+0.3}));
+  // one tap handler with a finger-sized hit box: nearest ATM wins, then clusters
+  map.on('click', e => {
+    const {x, y} = e.point, r = 18;
+    const box = [[x-r, y-r], [x+r, y+r]];
+    const atms = map.queryRenderedFeatures(box, {layers:['atm']});
+    if (atms.length){
+      const d = f => { const p = map.project(f.geometry.coordinates); return (p.x-x)**2 + (p.y-y)**2; };
+      atms.sort((a, b) => d(a) - d(b));
+      return openAtm(atms[0].properties.id);
+    }
+    const cl = map.queryRenderedFeatures(box, {layers:['clusters']});
+    if (cl.length){
+      const f = cl[0];
+      map.getSource('atms').getClusterExpansionZoom(f.properties.cluster_id).then(z => map.easeTo({center:f.geometry.coordinates, zoom:z+0.3}));
+      return;
+    }
+    if (sheetMode && sheetMode !== 'add') closeSheet();
   });
-  map.on('click', 'atm', e => { e.originalEvent.cancelBubble = true; openAtm(e.features[0].properties.id); });
   for (const l of ['clusters','atm']){
     map.on('mouseenter', l, () => map.getCanvas().style.cursor='pointer');
     map.on('mouseleave', l, () => map.getCanvas().style.cursor='');
   }
-  map.on('click', e => {
-    if (e.originalEvent.cancelBubble) return;
-    const hit = map.queryRenderedFeatures(e.point, {layers:['atm','clusters']});
-    if (!hit.length && sheetMode && sheetMode !== 'add') closeSheet();
-  });
   ready = true;
   render();
 });
