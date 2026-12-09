@@ -1,6 +1,6 @@
 """Download every CaixaBank / Sabadell / BBVA / Santander ATM in Spain from
 OpenStreetMap (Overpass API) and write a compact data/cajeros.json."""
-import json, re, sys, time, urllib.parse, urllib.request
+import json, os, re, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timezone
 
 RE = "caixabank|la ?caixa|sabadell|bbva|santander"
@@ -76,6 +76,7 @@ def main():
         if r[0] not in seen: seen.add(r[0]); out.append(r)
     out.sort(key=lambda r: r[0])
     doc = {"updated": datetime.now(timezone.utc).strftime("%Y-%m-%d"), "brands": BRANDS, "atms": out}
+    os.makedirs("data", exist_ok=True)
     with open("data/cajeros.json", "w", encoding="utf-8") as f:
         json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))
     print(f"wrote {len(out)} ATMs ({len(atms)} atm nodes, {len(banks)} bank offices)")
