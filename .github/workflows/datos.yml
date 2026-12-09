@@ -1,0 +1,27 @@
+name: Actualizar cajeros
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 4 * * 1"   # cada lunes de madrugada
+  push:
+    branches: [main]
+    paths: [scripts/build_data.py, .github/workflows/datos.yml]
+permissions:
+  contents: write
+concurrency: datos
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/build_data.py
+      - name: Guardar si ha cambiado
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add data/cajeros.json
+          git diff --cached --quiet || (git commit -m "Actualizar lista de cajeros" && git push)
