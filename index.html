@@ -8,73 +8,74 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Cajeros">
-<meta name="theme-color" content="#0f3d2e">
+<meta name="theme-color" content="#ffffff">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <style>
-:root{--g:#0f3d2e;--ink:#14181f;--mut:#6b7280;--bg:#fff;--line:#e5e7eb;--grey:#9aa0a6;
+:root{--g:#0f3d2e;--ink:#14181f;--mut:#6b7280;--line:#e5e7eb;--grey:#9aa0a6;--blue:#1a73e8;
 --caixa:#e5a000;--sabadell:#0a6ee8;--bbva:#072146;--santander:#e60000;
 --t:env(safe-area-inset-top);--b:env(safe-area-inset-bottom)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:#eef0ed}
+html,body{margin:0;height:100%;overflow:hidden;font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:#f2efe9}
 #map{position:fixed;inset:0}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
-.top{position:fixed;left:0;right:0;top:0;padding:calc(var(--t) + 10px) 10px 0;display:flex;gap:8px;z-index:1000;pointer-events:none}
+.top{position:fixed;left:0;right:0;top:0;padding:calc(var(--t) + 10px) 10px 0;display:flex;gap:8px;z-index:10;pointer-events:none}
 .chips{display:flex;gap:6px;overflow-x:auto;flex:1;scrollbar-width:none;pointer-events:auto;padding:2px}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;display:flex;align-items:center;gap:6px;height:38px;padding:0 13px 0 9px;border-radius:19px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.18);font-size:14px;font-weight:600}
 .chip i{width:14px;height:14px;border-radius:50%;background:var(--c)}
 .chip[aria-pressed=false]{background:#f3f4f6;color:var(--mut)}
 .chip[aria-pressed=false] i{background:#cfd3d8}
-.round{pointer-events:auto;flex:none;width:44px;height:44px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2);display:grid;place-items:center}
+.round{pointer-events:auto;flex:none;width:44px;height:44px;border-radius:50%;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.22);display:grid;place-items:center}
 .round svg{width:22px;height:22px}
-.fabs{position:fixed;right:12px;bottom:calc(var(--b) + 24px);display:flex;flex-direction:column;gap:12px;z-index:1000}
-.fabs .round{width:52px;height:52px}
+.fabs{position:fixed;right:12px;bottom:calc(var(--b) + 28px);display:flex;flex-direction:column;gap:12px;z-index:10}
+.fabs .round{width:54px;height:54px}
 .fabs .add{background:var(--g);color:#fff}
-#status{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--t) + 60px);z-index:1000;background:rgba(20,24,31,.86);color:#fff;font-size:14px;padding:7px 14px;border-radius:16px;white-space:nowrap;display:none}
+#locBtn[data-m=follow],#locBtn[data-m=nav]{background:var(--blue);color:#fff}
+#compass{display:none}
+#compass.on{display:grid}
+#status{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--t) + 62px);z-index:10;background:rgba(20,24,31,.86);color:#fff;font-size:14px;padding:7px 14px;border-radius:16px;white-space:nowrap;display:none}
 #status.on{display:block}
-#status button{color:#ffd166;font-weight:600;margin-left:6px}
-.pin{width:30px;height:30px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:var(--c);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);display:grid;place-items:center}
-.pin b{transform:rotate(45deg);color:#fff;font-size:11px;font-weight:800;letter-spacing:-.3px}
-.pin.off{background:var(--grey);opacity:.85}
-.pin.off b{font-size:13px}
-.pin.sel{outline:3px solid #ffb703}
-.me{width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 6px rgba(26,115,232,.22)}
-.sheet{position:fixed;left:0;right:0;bottom:0;z-index:1100;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -4px 24px rgba(0,0,0,.18);padding:10px 18px calc(var(--b) + 18px);transform:translateY(105%);transition:transform .22s ease;max-height:78vh;overflow-y:auto}
+.me{width:44px;height:44px;display:grid;place-items:center}
+.me .halo{position:absolute;width:44px;height:44px;border-radius:50%;background:rgba(26,115,232,.18)}
+.me svg{width:30px;height:30px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35));position:relative}
+.me .dot{display:none;position:relative;width:18px;height:18px;border-radius:50%;background:var(--blue);border:3px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.me.nohead svg{display:none}.me.nohead .dot{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -4px 24px rgba(0,0,0,.18);padding:10px 18px calc(var(--b) + 18px);transform:translateY(105%);transition:transform .22s ease;max-height:78vh;overflow-y:auto;max-width:560px;margin:0 auto}
 .sheet.on{transform:none}
 .grab{width:40px;height:5px;border-radius:3px;background:#d1d5db;margin:0 auto 12px}
-.row{display:flex;align-items:center;gap:10px}
 .tag{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--c)}
 .tag i{width:10px;height:10px;border-radius:50%;background:var(--c)}
-h2{margin:4px 0 2px;font-size:20px;line-height:1.2}
+h2{margin:4px 44px 2px 0;font-size:20px;line-height:1.2}
 .sub{color:var(--mut);font-size:14px}
 .state{margin:14px 0;padding:12px 14px;border-radius:12px;background:#ecf7f0;color:#14532d;font-weight:600}
 .state.off{background:#f1f2f4;color:#374151}
 .state small{display:block;font-weight:400;color:var(--mut);margin-top:2px}
-.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;border-radius:12px;background:var(--g);color:#fff;font-weight:700;font-size:17px}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;border-radius:12px;background:var(--g);color:#fff;font-weight:700;font-size:17px;text-decoration:none}
 .btn.alt{background:#f1f2f4;color:var(--ink);font-weight:600;font-size:15px;min-height:44px}
 .btn.danger{background:#fff;color:#b91c1c;border:1px solid #f3c4c4;font-weight:600;font-size:15px;min-height:44px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .x{position:absolute;right:12px;top:10px;width:36px;height:36px;border-radius:50%;background:#f1f2f4;font-size:20px;line-height:1}
-input[type=date]{font:inherit;font-size:16px;width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:#fff;color:var(--ink)}
+.field{font:inherit;font-size:16px;width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:#fff;color:var(--ink)}
 .hist{margin-top:14px;font-size:14px;color:var(--mut)}
 .list{margin:8px 0 0;padding:0;list-style:none}
 .list li{border-top:1px solid var(--line)}
 .list button{width:100%;text-align:left;padding:12px 2px;display:flex;gap:10px;align-items:center}
 .list .d{margin-left:auto;font-size:13px;color:var(--mut);white-space:nowrap;text-align:right}
-.dot{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
+.dotc{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
 .sw{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line)}
 .sw input{width:22px;height:22px;accent-color:var(--g)}
 .brands{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 .brands button{min-height:46px;border-radius:12px;border:2px solid var(--line);font-weight:600;display:flex;align-items:center;gap:8px;padding:0 12px}
 .brands button[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 10%,#fff)}
-#cross{position:fixed;left:50%;top:50%;z-index:1050;width:34px;height:34px;margin:-34px 0 0 -17px;display:none;pointer-events:none}
+#cross{position:fixed;left:50%;top:50%;z-index:15;width:36px;height:36px;margin:-36px 0 0 -18px;display:none;pointer-events:none}
 #cross.on{display:block}
-.toast{position:fixed;left:50%;top:calc(var(--t) + 62px);transform:translateX(-50%);background:#14181f;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:1200;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+.toast{position:fixed;left:50%;top:calc(var(--t) + 62px);transform:translateX(-50%);background:#14181f;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
 .toast.on{opacity:1}
-.leaflet-control-attribution{font-size:10px;margin-bottom:var(--b)!important}
+.maplibregl-ctrl-bottom-left{bottom:var(--b)}
+.maplibregl-ctrl-bottom-right{bottom:var(--b);right:76px}
 @media (prefers-reduced-motion:reduce){.sheet{transition:none}}
 </style>
 </head>
@@ -88,42 +89,38 @@ input[type=date]{font:inherit;font-size:16px;width:100%;min-height:44px;border:1
 <div id="status"></div>
 
 <div class="fabs">
+  <button class="round" id="compass" aria-label="Orientar al norte"><svg viewBox="0 0 24 24"><path d="M12 3l4 9h-8z" fill="#e53935"/><path d="M12 21l-4-9h8z" fill="#9aa0a6"/></svg></button>
   <button class="round add" id="addBtn" aria-label="Añadir cajero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
-  <button class="round" id="locBtn" aria-label="Mi ubicación"><svg viewBox="0 0 24 24" fill="#1a73e8"><path d="M21 3 3 10.5l7.5 3L13.5 21z"/></svg></button>
+  <button class="round" id="locBtn" data-m="free" aria-label="Seguir mi ubicación"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 3 3 10.5l7.5 3L13.5 21z"/></svg></button>
 </div>
 
 <svg id="cross" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z" fill="#0f3d2e" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg>
 
-<div class="sheet" id="sheet" role="dialog" aria-modal="false"></div>
+<div class="sheet" id="sheet" role="dialog"></div>
 <div class="toast" id="toast"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
 {
 const BLOCK_DAYS = 15;
 const BANKS = {
-  caixa:     {name:'CaixaBank',     short:'CX', c:'var(--caixa)'},
-  sabadell:  {name:'Sabadell',short:'SB', c:'var(--sabadell)'},
-  bbva:      {name:'BBVA',          short:'BB', c:'var(--bbva)'},
-  santander: {name:'Santander',     short:'ST', c:'var(--santander)'}
+  caixa:     {name:'CaixaBank',      short:'CX', hex:'#e5a000'},
+  sabadell:  {name:'Banco Sabadell', short:'SB', hex:'#0a6ee8'},
+  bbva:      {name:'BBVA',           short:'BB', hex:'#072146'},
+  santander: {name:'Santander',      short:'ST', hex:'#e60000'}
 };
-const RE = 'caixabank|la ?caixa|sabadell|bbva|santander';
-const ENDPOINTS = [
-  'https://overpass-api.de/api/interpreter',
-  'https://overpass.private.coffee/api/interpreter',
-  'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
-];
-const MIN_ZOOM = 13;
+const GREY = '#a3a8ae';
 
 /* ---------- storage ---------- */
-const K = {visits:'cj.visits', mine:'cj.mine', cache:'cj.cache', prefs:'cj.prefs', view:'cj.view'};
+const K = {visits:'cj.visits', mine:'cj.mine', prefs:'cj.prefs', view:'cj.view'};
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+try { localStorage.removeItem('cj.cache'); } catch {}
 
-let visits = load(K.visits, {});            // id -> ["YYYY-MM-DD", ...]
-let mine   = load(K.mine, {});              // id -> atm snapshot (manual + fichados)
-let cache  = load(K.cache, {});             // id -> atm from OSM
+let visits = load(K.visits, {});   // id -> ["YYYY-MM-DD", ...]
+let mine   = load(K.mine, {});     // id -> atm (manual + fichados)
 let prefs  = Object.assign({banks:{caixa:true,sabadell:true,bbva:true,santander:true}, hideBlocked:false}, load(K.prefs, {}));
+let osm = {};                      // id -> atm from data/cajeros.json
 
 /* ---------- dates (local) ---------- */
 const pad = n => String(n).padStart(2,'0');
@@ -132,7 +129,6 @@ const dayNum = s => { const [y,m,d] = s.split('-').map(Number); return Date.UTC(
 const fromDay = n => { const d = new Date(n*864e5); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`; };
 const MONTHS = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const fmt = s => { const [y,m,d] = s.split('-').map(Number); return `${d} ${MONTHS[m-1]}${y!==new Date().getFullYear()?' '+y:''}`; };
-
 const lastVisit = id => { const v = visits[id]; return v && v.length ? v.reduce((a,b)=>a>b?a:b) : null; };
 function status(id){
   const last = lastVisit(id);
@@ -146,71 +142,115 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const $ = id => document.getElementById(id);
 let toastT;
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),2600); }
-function setStatus(html){ const s=$('status'); s.innerHTML=html||''; s.classList.toggle('on',!!html); }
-
-function brandOf(t){
-  const s = [t.brand, t.operator, t.name, t['brand:es']].filter(Boolean).join(' ').toLowerCase();
-  if (/caixabank|\bla ?caixa\b/.test(s)) return 'caixa';
-  if (/sabadell/.test(s)) return 'sabadell';
-  if (/bbva/.test(s)) return 'bbva';
-  if (/santander/.test(s)) return 'santander';
-  return null;
+function setStatus(txt){ const s=$('status'); s.textContent=txt||''; s.classList.toggle('on',!!txt); }
+const getAtm = id => mine[id] || osm[id];
+function haversine(a, b){
+  const R=6371000, r=x=>x*Math.PI/180, dLat=r(b.lat-a.lat), dLon=r(b.lon-a.lon);
+  const h=Math.sin(dLat/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLon/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h));
 }
-function describe(t){
-  const street = t['addr:street'] ? t['addr:street'] + (t['addr:housenumber'] ? ', '+t['addr:housenumber'] : '') : '';
-  const city = t['addr:city'] || '';
-  return [street, city].filter(Boolean).join(' · ');
-}
-const getAtm = id => mine[id] || cache[id];
-const allAtms = () => { const o = Object.assign({}, cache, mine); return Object.values(o); };
 
 /* ---------- map ---------- */
 const view = load(K.view, null);
-const map = L.map('map', {zoomControl:false, attributionControl:true})
-  .setView(view ? [view.lat, view.lng] : [40.2, -3.7], view ? view.z : 6);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  maxZoom: 19,
-  attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-}).addTo(map);
-map.attributionControl.setPrefix(false);
+const map = new maplibregl.Map({
+  container:'map',
+  style:'https://tiles.openfreemap.org/styles/liberty',
+  center: view ? [view.lng, view.lat] : [-3.7, 40.2],
+  zoom: view ? view.z : 5.2,
+  attributionControl:{compact:true},
+  dragRotate:true, pitchWithRotate:true
+});
+let selected = null, ready = false;
 
-const layer = L.layerGroup().addTo(map);
-const markers = {};   // id -> {m, key}
-let selected = null;
-
-function iconFor(a, st){
-  const b = BANKS[a.brand];
-  const off = st.blocked;
-  const key = a.brand + (off ? 'o'+st.left : '') + (selected===a.id?'s':'');
-  const html = `<div class="pin${off?' off':''}${selected===a.id?' sel':''}" style="--c:${b.c}"><b>${off ? st.left : b.short}</b></div>`;
-  return {key, icon: L.divIcon({className:'', html, iconSize:[30,30], iconAnchor:[15,34]})};
+function features(){
+  const out = [];
+  const all = Object.assign({}, osm, mine);
+  for (const id in all){
+    const a = all[id];
+    if (!a || !BANKS[a.brand] || !prefs.banks[a.brand]) continue;
+    const st = status(id);
+    if (prefs.hideBlocked && st.blocked) continue;
+    out.push({type:'Feature', geometry:{type:'Point', coordinates:[a.lon, a.lat]},
+      properties:{id, b:a.brand, off: st.blocked ? 1 : 0, lbl: st.blocked ? String(st.left) : BANKS[a.brand].short}});
+  }
+  return {type:'FeatureCollection', features: out};
+}
+function render(){
+  if (!ready) return;
+  map.getSource('atms').setData(features());
+  map.setFilter('atm-sel', ['==', ['get','id'], selected || '']);
 }
 
-function render(){
-  const seen = new Set();
-  for (const a of allAtms()){
-    if (!a || !BANKS[a.brand]) continue;
-    const st = status(a.id);
-    const show = prefs.banks[a.brand] && !(prefs.hideBlocked && st.blocked);
-    if (!show) continue;
-    seen.add(a.id);
-    const {key, icon} = iconFor(a, st);
-    const cur = markers[a.id];
-    if (cur){ if (cur.key !== key){ cur.m.setIcon(icon); cur.key = key; } cur.m.setZIndexOffset(st.blocked ? -100 : 0); }
-    else {
-      const m = L.marker([a.lat, a.lon], {icon, zIndexOffset: st.blocked ? -100 : 0, keyboard:false});
-      m.on('click', () => openAtm(a.id));
-      m.addTo(layer);
-      markers[a.id] = {m, key};
+map.on('load', () => {
+  // Spanish names where the map has them
+  for (const l of map.getStyle().layers){
+    if (l.type === 'symbol' && l.layout && l.layout['text-field'] && l.source === 'openmaptiles'){
+      try { map.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get','name:es'], ['get','name']]); } catch {}
     }
   }
-  for (const id in markers) if (!seen.has(id)){ layer.removeLayer(markers[id].m); delete markers[id]; }
+  map.addSource('atms', {type:'geojson', data:features(), cluster:true, clusterMaxZoom:12, clusterRadius:42, promoteId:'id'});
+  const color = ['case', ['==',['get','off'],1], GREY,
+    ['match', ['get','b'], 'caixa', BANKS.caixa.hex, 'sabadell', BANKS.sabadell.hex, 'bbva', BANKS.bbva.hex, BANKS.santander.hex]];
+  map.addLayer({id:'clusters', type:'circle', source:'atms', filter:['has','point_count'],
+    paint:{'circle-color':'#0f3d2e','circle-opacity':.9,'circle-stroke-color':'#fff','circle-stroke-width':2,
+      'circle-radius':['step',['get','point_count'],15,20,19,100,24,500,30]}});
+  map.addLayer({id:'cluster-n', type:'symbol', source:'atms', filter:['has','point_count'],
+    layout:{'text-field':['get','point_count_abbreviated'],'text-font':['Noto Sans Bold'],'text-size':13,'text-allow-overlap':true},
+    paint:{'text-color':'#fff'}});
+  map.addLayer({id:'atm-sel', type:'circle', source:'atms', filter:['==',['get','id'],''],
+    paint:{'circle-radius':['interpolate',['linear'],['zoom'],12,12,17,20],'circle-color':'rgba(255,183,3,.35)','circle-stroke-color':'#ffb703','circle-stroke-width':3}});
+  map.addLayer({id:'atm', type:'circle', source:'atms', filter:['!',['has','point_count']],
+    layout:{'circle-sort-key':['-',1,['get','off']]},
+    paint:{'circle-color':color,'circle-stroke-color':'#fff','circle-stroke-width':2,
+      'circle-radius':['interpolate',['linear'],['zoom'],10,5,14,10,17,14]}});
+  map.addLayer({id:'atm-lbl', type:'symbol', source:'atms', minzoom:13.5, filter:['!',['has','point_count']],
+    layout:{'text-field':['get','lbl'],'text-font':['Noto Sans Bold'],'text-size':['interpolate',['linear'],['zoom'],14,9,17,12],'text-allow-overlap':true,'text-ignore-placement':true},
+    paint:{'text-color':'#fff'}});
+
+  map.on('click', 'clusters', e => {
+    const f = e.features[0];
+    map.getSource('atms').getClusterExpansionZoom(f.properties.cluster_id).then(z => map.easeTo({center:f.geometry.coordinates, zoom:z+0.3}));
+  });
+  map.on('click', 'atm', e => { e.originalEvent.cancelBubble = true; openAtm(e.features[0].properties.id); });
+  for (const l of ['clusters','atm']){
+    map.on('mouseenter', l, () => map.getCanvas().style.cursor='pointer');
+    map.on('mouseleave', l, () => map.getCanvas().style.cursor='');
+  }
+  map.on('click', e => {
+    if (e.originalEvent.cancelBubble) return;
+    const hit = map.queryRenderedFeatures(e.point, {layers:['atm','clusters']});
+    if (!hit.length && sheetMode && sheetMode !== 'add') closeSheet();
+  });
+  ready = true;
+  render();
+});
+
+map.on('moveend', () => { const c = map.getCenter(); save(K.view, {lat:c.lat, lng:c.lng, z:map.getZoom()}); });
+map.on('moveend', () => $('compass').classList.toggle('on', Math.abs(map.getBearing()) > 2 || map.getPitch() > 5));
+$('compass').onclick = () => { if (mode === 'nav') setMode('follow'); map.easeTo({bearing:0, pitch:0}); };
+
+/* ---------- ATM data ---------- */
+async function loadData(){
+  setStatus('Cargando cajeros…');
+  try {
+    const r = await fetch('data/cajeros.json', {cache:'no-cache'});
+    if (!r.ok) throw new Error(r.status);
+    const d = await r.json();
+    const o = {};
+    for (const [id, lat, lon, bi, addr, bank] of d.atms) o[id] = {id, lat, lon, brand:d.brands[bi], addr, bank:!!bank};
+    osm = o;
+    setStatus('');
+    render();
+  } catch (e) {
+    setStatus('No se pudo cargar la lista de cajeros');
+    setTimeout(() => setStatus(''), 5000);
+  }
 }
 
 /* ---------- chips ---------- */
 function renderChips(){
   $('chips').innerHTML = Object.entries(BANKS).map(([k,b]) =>
-    `<button class="chip" data-b="${k}" aria-pressed="${!!prefs.banks[k]}" style="--c:${b.c}"><i></i>${b.name}</button>`).join('');
+    `<button class="chip" data-b="${k}" aria-pressed="${!!prefs.banks[k]}" style="--c:${b.hex}"><i></i>${k==='sabadell'?'Sabadell':b.name}</button>`).join('');
 }
 $('chips').addEventListener('click', e => {
   const c = e.target.closest('.chip'); if (!c) return;
@@ -218,84 +258,64 @@ $('chips').addEventListener('click', e => {
   c.setAttribute('aria-pressed', prefs.banks[k]); render();
 });
 
-/* ---------- Overpass ---------- */
-const loaded = [];   // L.LatLngBounds already fetched this session
-let ctrl = null, timer = null, lastFailed = false;
+/* ---------- location: GPS arrow + follow / navigation mode ---------- */
+let me = null, heading = null, compassOn = false, mode = 'free', meMarker = null, firstFix = !view;
+const meEl = document.createElement('div');
+meEl.className = 'me nohead';
+meEl.innerHTML = '<div class="halo"></div><div class="dot"></div><svg viewBox="0 0 24 24"><path d="M12 2 20 21 12 16.5 4 21z" fill="#1a73e8" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>';
 
-function query(bb){
-  const box = `${bb.getSouth().toFixed(5)},${bb.getWest().toFixed(5)},${bb.getNorth().toFixed(5)},${bb.getEast().toFixed(5)}`;
-  const f = (am, extra='') => ['brand','operator','name'].map(t => `nwr["amenity"="${am}"]${extra}["${t}"~"${RE}",i](${box});`).join('');
-  return `[out:json][timeout:25];(${f('atm')}${f('bank','["atm"!="no"]')});out center tags;`;
+function updateMe(){
+  if (!me) return;
+  if (!meMarker) meMarker = new maplibregl.Marker({element:meEl, rotationAlignment:'map', pitchAlignment:'map'}).setLngLat([me.lon, me.lat]).addTo(map);
+  meMarker.setLngLat([me.lon, me.lat]);
+  meEl.classList.toggle('nohead', heading == null);
+  if (heading != null) meMarker.setRotation(heading);
+  if (mode === 'follow') map.easeTo({center:[me.lon, me.lat], duration:500});
+  if (mode === 'nav') map.easeTo({center:[me.lon, me.lat], bearing: heading ?? map.getBearing(), duration:500});
 }
-
-async function fetchArea(bb){
-  if (ctrl) ctrl.abort();
-  ctrl = new AbortController();
-  const signal = ctrl.signal;
-  setStatus('Buscando cajeros…');
-  const body = 'data=' + encodeURIComponent(query(bb));
-  let data = null;
-  for (const url of ENDPOINTS){
-    try {
-      const r = await fetch(url, {method:'POST', body, signal, headers:{'Content-Type':'application/x-www-form-urlencoded'}});
-      if (!r.ok) throw new Error(r.status);
-      data = await r.json(); break;
-    } catch (e) { if (signal.aborted) return; }
-  }
-  if (!data){ lastFailed = true; setStatus('No se pudieron cargar los cajeros <button id="retry">Reintentar</button>'); return; }
-  lastFailed = false;
-  ingest(data.elements || []);
-  loaded.push(bb);
-  setStatus('');
+function setMode(m){
+  mode = m; $('locBtn').dataset.m = m;
+  $('locBtn').setAttribute('aria-label', m === 'free' ? 'Seguir mi ubicación' : m === 'follow' ? 'Modo navegación' : 'Dejar de girar el mapa');
+  if (!me) return;
+  const h = map.getContainer().clientHeight;
+  if (m === 'follow') map.easeTo({center:[me.lon, me.lat], zoom:Math.max(map.getZoom(),15.5), pitch:0, bearing:0, padding:{top:0,bottom:0}, duration:700});
+  if (m === 'nav') map.easeTo({center:[me.lon, me.lat], zoom:17, pitch:55, bearing: heading ?? 0, padding:{top:h*0.35,bottom:0}, duration:900});
 }
-
-function ingest(els){
-  const atms = [], banks = [];
-  for (const el of els){
-    const t = el.tags || {};
-    const brand = brandOf(t); if (!brand) continue;
-    const lat = el.lat ?? el.center?.lat, lon = el.lon ?? el.center?.lon;
-    if (lat == null) continue;
-    const a = {id: el.type[0] + el.id, brand, lat, lon, name: t.name || '', addr: describe(t), bank: t.amenity === 'bank'};
-    (a.bank ? banks : atms).push(a);
-  }
-  // drop bank offices that already have a mapped ATM of the same brand next to them
-  const near = (a,b) => Math.abs(a.lat-b.lat) < 0.0004 && Math.abs(a.lon-b.lon) < 0.0005;
-  const keep = atms.concat(banks.filter(b => !atms.some(a => a.brand===b.brand && near(a,b))));
-  for (const a of keep) cache[a.id] = a;
-  // keep the cache bounded
-  const ids = Object.keys(cache);
-  if (ids.length > 4000) for (const id of ids.slice(0, ids.length - 4000)) delete cache[id];
-  save(K.cache, cache);
-  render();
-}
-
-function onMove(){
-  const c = map.getCenter();
-  save(K.view, {lat:c.lat, lng:c.lng, z:map.getZoom()});
-  clearTimeout(timer);
-  if (map.getZoom() < MIN_ZOOM){ if (ctrl) ctrl.abort(); setStatus('Acércate para ver los cajeros'); return; }
-  const vb = map.getBounds();
-  if (loaded.some(b => b.contains(vb))){ if (!lastFailed) setStatus(''); return; }
-  timer = setTimeout(() => fetchArea(map.getBounds().pad(0.35)), 600);
-}
-map.on('moveend', onMove);
-$('status').addEventListener('click', e => { if (e.target.id === 'retry') fetchArea(map.getBounds().pad(0.35)); });
-
-/* ---------- location ---------- */
-let me = null, meMarker = null, wantCenter = !view;
 function startGeo(){
   if (!navigator.geolocation){ toast('Este navegador no da la ubicación'); return; }
   navigator.geolocation.watchPosition(p => {
-    me = L.latLng(p.coords.latitude, p.coords.longitude);
-    if (!meMarker) meMarker = L.marker(me, {icon: L.divIcon({className:'', html:'<div class="me"></div>', iconSize:[18,18]}), interactive:false, zIndexOffset:1000}).addTo(map);
-    else meMarker.setLatLng(me);
-    if (wantCenter){ wantCenter = false; map.setView(me, 16); }
+    me = {lat:p.coords.latitude, lon:p.coords.longitude};
+    if (!compassOn && p.coords.heading != null && !isNaN(p.coords.heading) && (p.coords.speed||0) > 0.8) heading = p.coords.heading;
+    if (firstFix){ firstFix = false; map.jumpTo({center:[me.lon, me.lat], zoom:15.5}); }
+    updateMe();
   }, err => {
     if (err.code === 1) toast('Permite la ubicación: Ajustes › Privacidad › Localización › Safari');
-  }, {enableHighAccuracy:true, maximumAge:15000, timeout:20000});
+  }, {enableHighAccuracy:true, maximumAge:5000, timeout:20000});
 }
-$('locBtn').onclick = () => { if (me) map.setView(me, Math.max(map.getZoom(), 16)); else { wantCenter = true; startGeo(); } };
+async function startCompass(){
+  if (compassOn) return;
+  try {
+    if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission){
+      if (await DeviceOrientationEvent.requestPermission() !== 'granted') return;
+    }
+  } catch { return; }
+  let lastT = 0;
+  const onOri = e => {
+    const h = e.webkitCompassHeading != null ? e.webkitCompassHeading : (e.absolute && e.alpha != null ? 360 - e.alpha : null);
+    if (h == null) return;
+    compassOn = true; heading = h;
+    const now = Date.now(); if (now - lastT < 250) return; lastT = now;
+    updateMe();
+  };
+  window.addEventListener('deviceorientationabsolute', onOri);
+  window.addEventListener('deviceorientation', onOri);
+}
+$('locBtn').onclick = () => {
+  startCompass();
+  if (!me){ firstFix = true; startGeo(); setMode('follow'); return; }
+  setMode(mode === 'free' ? 'follow' : mode === 'follow' ? 'nav' : 'follow');
+};
+map.on('dragstart', e => { if (e.originalEvent && mode !== 'free') setMode('free'); });
 
 /* ---------- sheet ---------- */
 const sheet = $('sheet');
@@ -305,13 +325,12 @@ function closeSheet(){
   $('cross').classList.remove('on');
   if (selected){ selected = null; render(); }
 }
-function openSheet(html, mode){ sheet.innerHTML = '<div class="grab"></div><button class="x" data-a="close" aria-label="Cerrar">×</button>' + html; sheet.classList.add('on'); sheetMode = mode; sheet.scrollTop = 0; }
-map.on('click', () => { if (sheetMode && sheetMode !== 'add') closeSheet(); });
+function openSheet(html, m){ sheet.innerHTML = '<div class="grab"></div><button class="x" data-a="close" aria-label="Cerrar">×</button>' + html; sheet.classList.add('on'); sheetMode = m; sheet.scrollTop = 0; }
 
 function distTxt(a){
   if (!me) return '';
-  const d = me.distanceTo([a.lat, a.lon]);
-  return d < 1000 ? `${Math.round(d/10)*10} m` : `${(d/1000).toFixed(1).replace('.',',')} km`;
+  const d = haversine(me, a);
+  return d < 1000 ? `a ${Math.round(d/10)*10} m` : `a ${(d/1000).toFixed(1).replace('.',',')} km`;
 }
 
 function openAtm(id){
@@ -319,13 +338,13 @@ function openAtm(id){
   selected = id; render();
   const b = BANKS[a.brand], st = status(id);
   const title = a.addr || a.name || 'Cajero ' + b.name;
-  const sub = [a.addr && a.name && a.name.toLowerCase() !== b.name.toLowerCase() ? a.name : '', a.bank ? 'En oficina' : '', a.manual ? 'Añadido por ti' : '', distTxt(a)].filter(Boolean).join(' · ');
+  const sub = [a.bank ? 'En oficina' : '', a.manual ? 'Añadido por ti' : '', distTxt(a)].filter(Boolean).join(' · ');
   const state = st.blocked
     ? `<div class="state off">Bloqueado · ${st.left === 1 ? 'queda 1 día' : `quedan ${st.left} días`}<small>Fuiste el ${fmt(st.last)}. Vuelve a estar libre el ${fmt(st.until)}.</small></div>`
     : `<div class="state">Disponible${st.last ? `<small>Última vez: ${fmt(st.last)}</small>` : '<small>Aún no has ido</small>'}</div>`;
   const hist = (visits[id]||[]).slice().sort().reverse();
   openSheet(`
-    <span class="tag" style="--c:${b.c}"><i></i>${b.name}</span>
+    <span class="tag" style="--c:${b.hex}"><i></i>${b.name}</span>
     <h2>${esc(title)}</h2>
     ${sub ? `<div class="sub">${esc(sub)}</div>` : ''}
     ${state}
@@ -334,10 +353,10 @@ function openAtm(id){
       : `<button class="btn" data-a="today">He ido hoy</button>`}
     <div class="grid2">
       <button class="btn alt" data-a="other">Otra fecha…</button>
-      <a class="btn alt" style="text-decoration:none" href="https://maps.apple.com/?daddr=${a.lat},${a.lon}&dirflg=w" target="_blank" rel="noopener">Cómo llegar</a>
+      <a class="btn alt" href="https://maps.apple.com/?daddr=${a.lat},${a.lon}" target="_blank" rel="noopener">Cómo llegar</a>
     </div>
     <div id="otherBox" hidden style="margin-top:10px">
-      <input type="date" id="otherDate" max="${todayStr()}" value="${todayStr()}">
+      <input type="date" class="field" id="otherDate" max="${todayStr()}" value="${todayStr()}">
       <button class="btn" style="margin-top:8px" data-a="saveOther">Guardar fecha</button>
     </div>
     ${hist.length ? `<div class="hist">Visitas: ${hist.slice(0,8).map(fmt).join(', ')}${hist.length>8?'…':''}</div>` : ''}
@@ -350,30 +369,31 @@ function addVisit(id, date){
   const a = getAtm(id); if (!a) return;
   const v = visits[id] || (visits[id] = []);
   if (!v.includes(date)) v.push(date);
-  mine[id] = Object.assign({}, a);           // keep a copy so it never disappears from the map
+  mine[id] = Object.assign({}, a);
   save(K.visits, visits); save(K.mine, mine);
 }
 
+let addBrand = null;
 sheet.addEventListener('click', e => {
   const btn = e.target.closest('[data-a]'); if (!btn) return;
   const act = btn.dataset.a;
   const id = sheetMode && sheetMode.startsWith('atm:') ? sheetMode.slice(4) : null;
   if (act === 'close') return closeSheet();
-  if (act === 'today'){ addVisit(id, todayStr()); toast(`Fichado. Bloqueado ${BLOCK_DAYS} días`); render(); return openAtm(id); }
+  if (act === 'today'){ addVisit(id, todayStr()); toast(`Fichado. Bloqueado ${BLOCK_DAYS} días`); return openAtm(id); }
   if (act === 'other'){ $('otherBox').hidden = false; return; }
   if (act === 'saveOther'){
     const d = $('otherDate').value;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > todayStr()) return toast('Elige una fecha de hoy o anterior');
-    addVisit(id, d); toast('Fichaje guardado'); render(); return openAtm(id);
+    addVisit(id, d); toast('Fichaje guardado'); return openAtm(id);
   }
   if (act === 'undo'){
     visits[id] = (visits[id]||[]).filter(x => x !== todayStr());
     if (!visits[id].length) delete visits[id];
-    save(K.visits, visits); render(); toast('Fichaje deshecho'); return openAtm(id);
+    save(K.visits, visits); toast('Fichaje deshecho'); return openAtm(id);
   }
   if (act === 'clear'){
     if (btn.dataset.sure !== '1'){ btn.dataset.sure = '1'; btn.textContent = 'Toca otra vez para confirmar'; return; }
-    delete visits[id]; save(K.visits, visits); render(); toast('Fichajes borrados'); return openAtm(id);
+    delete visits[id]; save(K.visits, visits); toast('Fichajes borrados'); return openAtm(id);
   }
   if (act === 'del'){
     if (btn.dataset.sure !== '1'){ btn.dataset.sure = '1'; btn.textContent = 'Toca otra vez para eliminar'; return; }
@@ -389,10 +409,10 @@ sheet.addEventListener('click', e => {
     if (!addBrand) return toast('Elige el banco');
     const c = map.getCenter();
     const nid = 'm' + Date.now();
-    mine[nid] = {id:nid, brand:addBrand, lat:c.lat, lon:c.lng, name:'', addr:($('newName').value||'').trim(), manual:true};
-    save(K.mine, mine); closeSheet(); render(); toast('Cajero añadido'); return openAtm(nid);
+    mine[nid] = {id:nid, brand:addBrand, lat:c.lat, lon:c.lng, addr:($('newName').value||'').trim(), manual:true};
+    save(K.mine, mine); closeSheet(); toast('Cajero añadido'); return openAtm(nid);
   }
-  if (act === 'go'){ const a = getAtm(btn.dataset.id); if (a){ closeSheet(); map.setView([a.lat,a.lon], Math.max(map.getZoom(),16)); openAtm(a.id); } return; }
+  if (act === 'go'){ const a = getAtm(btn.dataset.id); if (a){ setMode('free'); map.easeTo({center:[a.lon,a.lat], zoom:Math.max(map.getZoom(),16)}); openAtm(a.id); } return; }
   if (act === 'export') return doExport();
   if (act === 'import') return $('importFile').click();
 });
@@ -401,18 +421,18 @@ sheet.addEventListener('change', e => {
   if (e.target.id === 'importFile') doImport(e.target.files[0]);
 });
 
-/* ---------- add manual ATM ---------- */
-let addBrand = null;
+/* ---------- add a missing ATM ---------- */
 $('addBtn').onclick = () => {
   if (selected){ selected = null; render(); }
+  setMode('free');
   addBrand = null;
   $('cross').classList.add('on');
-  if (map.getZoom() < 16 && me) map.setView(me, 17);
+  if (map.getZoom() < 16 && me) map.easeTo({center:[me.lon, me.lat], zoom:17, pitch:0, bearing:0});
   openSheet(`
     <h2>Añadir un cajero</h2>
     <div class="sub">Mueve el mapa hasta que el pin quede encima del cajero.</div>
-    <div class="brands">${Object.entries(BANKS).map(([k,b]) => `<button data-a="pickBrand" data-b="${k}" aria-pressed="false" style="--c:${b.c}"><span class="dot"></span>${b.name}</button>`).join('')}</div>
-    <input type="text" id="newName" placeholder="Nota o dirección (opcional)" style="font:inherit;font-size:16px;width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;margin-bottom:10px">
+    <div class="brands">${Object.entries(BANKS).map(([k,b]) => `<button data-a="pickBrand" data-b="${k}" aria-pressed="false" style="--c:${b.hex}"><span class="dotc"></span>${b.name}</button>`).join('')}</div>
+    <input type="text" class="field" id="newName" placeholder="Nota o dirección (opcional)" style="margin-bottom:10px">
     <button class="btn" data-a="saveNew">Guardar aquí</button>
   `, 'add');
 };
@@ -428,12 +448,12 @@ $('menuBtn').onclick = () => {
     <div class="sub">${rows.length ? `${blocked} bloqueado${blocked===1?'':'s'} ahora · ${rows.length} cajero${rows.length===1?'':'s'} visitado${rows.length===1?'':'s'}` : 'Todavía no has fichado ningún cajero. Toca uno en el mapa y pulsa “He ido hoy”.'}</div>
     <ul class="list">${rows.map(r => {
       const b = BANKS[r.a.brand];
-      return `<li><button data-a="go" data-id="${esc(r.id)}"><span class="dot" style="--c:${r.st.blocked?'var(--grey)':b.c}"></span>
+      return `<li><button data-a="go" data-id="${esc(r.id)}"><span class="dotc" style="--c:${r.st.blocked?GREY:b.hex}"></span>
         <span><b>${esc(r.a.addr || r.a.name || b.name)}</b><br><span class="sub">${b.name}</span></span>
         <span class="d">${r.st.blocked ? `${r.st.left} día${r.st.left===1?'':'s'}<br>` : 'Libre<br>'}${fmt(r.st.last)}</span></button></li>`;
     }).join('')}</ul>
     <label class="sw"><span>Ocultar cajeros bloqueados</span><input type="checkbox" id="hideBlocked" ${prefs.hideBlocked?'checked':''}></label>
-    <div class="sub" style="margin:6px 0 8px">Tus fichajes se guardan solo en este iPhone. Haz una copia de vez en cuando.</div>
+    <div class="sub" style="margin:6px 0 8px">Tus fichajes se guardan solo en este móvil. Haz una copia de vez en cuando.</div>
     <div class="grid2"><button class="btn alt" data-a="export">Exportar copia</button><button class="btn alt" data-a="import">Importar copia</button></div>
     <input type="file" id="importFile" accept="application/json,.json" hidden>
   `, 'menu');
@@ -466,10 +486,8 @@ function doImport(file){
 
 /* ---------- start ---------- */
 renderChips();
-render();
-onMove();
+loadData();
 startGeo();
-// refresh grey/colour state when the app comes back after a day change
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
