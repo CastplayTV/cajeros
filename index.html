@@ -168,9 +168,9 @@ const allAtms = () => { const o = Object.assign({}, cache, mine); return Object.
 const view = load(K.view, null);
 const map = L.map('map', {zoomControl:false, attributionControl:true})
   .setView(view ? [view.lat, view.lng] : [40.2, -3.7], view ? view.z : 6);
-L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-  maxZoom: 20, subdomains:'abcd',
-  attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · © <a href="https://carto.com/attributions">CARTO</a>'
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19,
+  attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
 }).addTo(map);
 map.attributionControl.setPrefix(false);
 
