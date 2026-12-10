@@ -1,5 +1,5 @@
 // Network first for the app's own files, cached copy when offline.
-const V = 'cajeros-v4';
+const V = 'cajeros-v5';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

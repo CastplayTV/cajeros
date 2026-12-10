@@ -32,8 +32,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .round svg{width:22px;height:22px}
 .fabs{position:fixed;right:12px;bottom:calc(var(--b) + 28px);display:flex;flex-direction:column;gap:12px;z-index:10}
 .fabs .round{width:54px;height:54px}
-.fabs .add{background:var(--g);color:#fff}
-#locBtn[data-m=follow],#locBtn[data-m=nav]{background:var(--blue);color:#fff}
+.fabs .add{background:#fff;color:#1a73e8}
+#locBtn{color:#5f6368}#locBtn[data-m=follow],#locBtn[data-m=nav]{color:var(--blue)}
 #compass{display:none}
 #compass.on{display:grid}
 #status{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--t) + 62px);z-index:10;background:rgba(20,24,31,.86);color:#fff;font-size:14px;padding:7px 14px;border-radius:16px;white-space:nowrap;display:none}
@@ -178,29 +178,29 @@ function features(){
 function render(){
   if (!ready) return;
   map.getSource('atms').setData(features());
-  map.setFilter('atm-sel', ['==', ['get','id'], selected || '']);
+  map.setLayoutProperty('atm', 'icon-size', ['interpolate',['linear'],['zoom'],12,['case',['==',['get','id'],selected||''],1,.7],13.5,['case',['==',['get','id'],selected||''],1.35,1]]);
 }
 
 map.on('load', () => {
-  map.addSource('atms', {type:'geojson', data:features(), cluster:true, clusterMaxZoom:12, clusterRadius:42, promoteId:'id'});
-  const color = ['case', ['==',['get','off'],1], GREY,
-    ['match', ['get','b'], 'caixa', BANKS.caixa.hex, 'sabadell', BANKS.sabadell.hex, 'bbva', BANKS.bbva.hex, BANKS.santander.hex]];
+  googleLook();
+  addPins();
+  map.addSource('atms', {type:'geojson', data:features(), cluster:true, clusterMaxZoom:12, clusterRadius:46, promoteId:'id'});
   map.addLayer({id:'clusters', type:'circle', source:'atms', filter:['has','point_count'],
-    paint:{'circle-color':'#0f3d2e','circle-opacity':.9,'circle-stroke-color':'#fff','circle-stroke-width':2,
-      'circle-radius':['step',['get','point_count'],15,20,19,100,24,500,30]}});
+    paint:{'circle-color':'#ffffff','circle-stroke-color':'#1a73e8','circle-stroke-width':3,
+      'circle-radius':['step',['get','point_count'],15,20,18,100,22,500,27]}});
   map.addLayer({id:'cluster-n', type:'symbol', source:'atms', filter:['has','point_count'],
     layout:{'text-field':['get','point_count_abbreviated'],'text-font':['Noto Sans Bold'],'text-size':13,'text-allow-overlap':true},
-    paint:{'text-color':'#fff'}});
-  map.addLayer({id:'atm-sel', type:'circle', source:'atms', filter:['==',['get','id'],''],
-    paint:{'circle-radius':['interpolate',['linear'],['zoom'],12,12,17,20],'circle-color':'rgba(255,183,3,.35)','circle-stroke-color':'#ffb703','circle-stroke-width':3}});
-  map.addLayer({id:'atm', type:'circle', source:'atms', filter:['!',['has','point_count']],
-    layout:{'circle-sort-key':['-',1,['get','off']]},
-    paint:{'circle-color':color,'circle-stroke-color':'#fff','circle-stroke-width':2,
-      'circle-radius':['interpolate',['linear'],['zoom'],10,5,14,10,17,14]}});
-  map.addLayer({id:'atm-lbl', type:'symbol', source:'atms', minzoom:13.5, filter:['!',['has','point_count']],
-    layout:{'text-field':['get','lbl'],'text-font':['Noto Sans Bold'],'text-size':['interpolate',['linear'],['zoom'],14,9,17,12],'text-allow-overlap':true,'text-ignore-placement':true},
-    paint:{'text-color':'#fff'}});
-
+    paint:{'text-color':'#1a73e8'}});
+  map.addLayer({id:'atm', type:'symbol', source:'atms', filter:['!',['has','point_count']],
+    layout:{
+      'icon-image':['case',['==',['get','off'],1],'pin-off',['concat','pin-',['get','b']]],
+      'icon-anchor':'bottom','icon-allow-overlap':true,'icon-ignore-placement':true,
+      'icon-size':['interpolate',['linear'],['zoom'],12,.7,13.5,1],
+      'symbol-sort-key':['-',1,['get','off']],
+      'text-field':['step',['zoom'],'',13.5,['get','lbl']],
+      'text-font':['Noto Sans Bold'],'text-size':10,'text-anchor':'center','text-offset':[0,-2.55],
+      'text-allow-overlap':true,'text-ignore-placement':true},
+    paint:{'text-color':'#ffffff'}});
   // one tap handler with a finger-sized hit box: nearest ATM wins, then clusters
   map.on('click', e => {
     const {x, y} = e.point, r = 18;
@@ -230,6 +230,66 @@ map.on('load', () => {
 map.on('moveend', () => { const c = map.getCenter(); save(K.view, {lat:c.lat, lng:c.lng, z:map.getZoom()}); });
 map.on('moveend', () => $('compass').classList.toggle('on', Math.abs(map.getBearing()) > 2 || map.getPitch() > 5));
 $('compass').onclick = () => { if (mode === 'nav') setMode('follow'); map.easeTo({bearing:0, pitch:0}); };
+
+
+/* ---------- Google-Maps-like look on top of the free OpenFreeMap style ---------- */
+function googleLook(){
+  const C = {land:'#f5f5f5', urban:'#eeeeee', park:'#cdebd2', water:'#a3ccff', building:'#e9e9e9', buildingLine:'#dedede',
+    hospital:'#fbe4e4', school:'#f1ecdf', minor:'#ffffff', minorCase:'#dedede', sec:'#ffffff', secCase:'#d4d4d4',
+    trunk:'#fde293', trunkCase:'#f3c454', mway:'#fcd667', mwayCase:'#e8b53c', rail:'#cfcfcf', text:'#5f6368', place:'#3c4043'};
+  const set = (id, prop, v) => { if (map.getLayer(id)) try { map.setPaintProperty(id, prop, v); } catch {} };
+  const hide = id => { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none'); };
+  ['natural_earth','building-3d','poi_r20','poi_r7','poi_r1','park_outline','landuse_pitch','landuse_track','road_area_pattern',
+   'road_major_rail_hatching','road_transit_rail_hatching','bridge_major_rail_hatching','bridge_transit_rail_hatching',
+   'tunnel_major_rail_hatching','tunnel_transit_rail_hatching','boundary_3'].forEach(hide);
+  set('background','background-color',C.land);
+  set('landuse_residential','fill-color',C.urban); set('landuse_residential','fill-opacity',1);
+  for (const id of ['park','landcover_wood','landcover_grass','landuse_cemetery']){ set(id,'fill-color',C.park); set(id,'fill-opacity',1); }
+  set('landcover_wetland','fill-color',C.park);
+  set('landuse_hospital','fill-color',C.hospital); set('landuse_school','fill-color',C.school);
+  set('landcover_sand','fill-color','#f3ecd8');
+  set('water','fill-color',C.water);
+  for (const id of ['waterway_river','waterway_other','waterway_tunnel']) set(id,'line-color',C.water);
+  set('building','fill-color',C.building); set('building','fill-outline-color',C.buildingLine);
+  set('aeroway_fill','fill-color','#e8eaed');
+  for (const pre of ['tunnel_','road_','bridge_']){
+    for (const k of ['service_track','minor','street','link','path_pedestrian']){ set(pre+k,'line-color',C.minor); set(pre+k+'_casing','line-color',C.minorCase); }
+    set(pre+'secondary_tertiary','line-color',C.sec); set(pre+'secondary_tertiary_casing','line-color',C.secCase);
+    set(pre+'trunk_primary','line-color',C.trunk); set(pre+'trunk_primary_casing','line-color',C.trunkCase);
+    set(pre+'motorway','line-color',C.mway); set(pre+'motorway_casing','line-color',C.mwayCase);
+    set(pre+'motorway_link','line-color',C.mway); set(pre+'motorway_link_casing','line-color',C.mwayCase);
+    set(pre+'major_rail','line-color',C.rail); set(pre+'transit_rail','line-color',C.rail);
+  }
+  set('road_path_pedestrian','line-color','#e4e4e4');
+  for (const l of map.getStyle().layers){
+    if (l.type !== 'symbol' || l.id.startsWith('highway-shield') || l.id.startsWith('road_shield') || l.id.startsWith('road_one_way')) continue;
+    const water = l.id.startsWith('water');
+    set(l.id,'text-color', water ? '#4a7fc1' : l.id.startsWith('label_') ? C.place : C.text);
+    set(l.id,'text-halo-color','#ffffff'); set(l.id,'text-halo-width',1.6);
+  }
+}
+
+/* Google-style teardrop pins drawn once per colour */
+function addPins(){
+  const r = Math.max(2, Math.ceil(window.devicePixelRatio || 1));
+  const W = 30, H = 40;
+  const draw = col => {
+    const c = document.createElement('canvas'); c.width = W*r; c.height = H*r;
+    const g = c.getContext('2d'); g.scale(r, r);
+    g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 3; g.shadowOffsetY = 1;
+    g.beginPath();
+    g.moveTo(15, 38);
+    g.bezierCurveTo(13, 31, 3, 24, 3, 14.5);
+    g.arc(15, 14.5, 12, Math.PI, 0);
+    g.bezierCurveTo(27, 24, 17, 31, 15, 38);
+    g.closePath();
+    g.fillStyle = col; g.fill();
+    g.shadowColor = 'transparent'; g.lineWidth = 1.6; g.strokeStyle = 'rgba(255,255,255,.95)'; g.stroke();
+    return g.getImageData(0, 0, W*r, H*r);
+  };
+  for (const [k, b] of Object.entries(BANKS)) if (!map.hasImage('pin-'+k)) map.addImage('pin-'+k, draw(b.hex), {pixelRatio:r});
+  if (!map.hasImage('pin-off')) map.addImage('pin-off', draw(GREY), {pixelRatio:r});
+}
 
 /* ---------- ATM data ---------- */
 async function loadData(){
