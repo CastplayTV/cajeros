@@ -87,6 +87,20 @@ def main():
                     if a[3] == b[3] and near(a, b): return True
         return False
     rows = atms + [b for b in banks if not has_atm(b)]
+    # Inside the focus area, the banks' own locators replace OSM for each bank they cover
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import official
+        off = official.fetch_all()
+    except Exception as e:
+        print("official sources skipped:", e); off = {}
+    if off:
+        a = official.AREA
+        inside = lambda r: a[0] <= r[1] <= a[1] and a[2] <= r[2] <= a[3]
+        rows = [r for r in rows if not (BRANDS[r[3]] in off and inside(r))]
+        for b, pts in off.items():
+            for k, (la, lo, ad, br) in pts.items():
+                rows.append([k, round(la, 6), round(lo, 6), BRANDS.index(b), ad, br, ""])
     seen, out = set(), []
     for r in rows:
         if r[0] not in seen: seen.add(r[0]); out.append(r)

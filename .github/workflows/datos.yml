@@ -5,7 +5,7 @@ on:
     - cron: "17 4 * * 1"   # cada lunes de madrugada
   push:
     branches: [main]
-    paths: [scripts/build_data.py, .github/workflows/datos.yml]
+    paths: [scripts/**, .github/workflows/datos.yml]
 permissions:
   contents: write
 concurrency: datos
