@@ -112,7 +112,7 @@ const BANKS = {
 const GREY = '#a3a8ae';
 
 /* ---------- storage ---------- */
-const K = {visits:'cj.visits', mine:'cj.mine', prefs:'cj.prefs', view:'cj.view'};
+const K = {visits:'cj.visits', mine:'cj.mine', prefs:'cj.prefs', view:'cj.view', gone:'cj.gone'};
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 try { localStorage.removeItem('cj.cache'); } catch {}
@@ -120,6 +120,7 @@ try { localStorage.removeItem('cj.cache'); } catch {}
 let visits = load(K.visits, {});   // id -> ["YYYY-MM-DD", ...]
 let mine   = load(K.mine, {});     // id -> atm (manual + fichados)
 let prefs  = Object.assign({banks:{caixa:true,sabadell:true,bbva:true,santander:true}, hideBlocked:false}, load(K.prefs, {}));
+let gone = load(K.gone, {});      // id -> date the user said it no longer exists
 let osm = {};                      // id -> atm from data/cajeros.json
 
 /* ---------- dates (local) ---------- */
@@ -167,7 +168,7 @@ function features(){
   const all = Object.assign({}, osm, mine);
   for (const id in all){
     const a = all[id];
-    if (!a || !BANKS[a.brand] || !prefs.banks[a.brand]) continue;
+    if (!a || !BANKS[a.brand] || !prefs.banks[a.brand] || gone[id]) continue;
     const st = status(id);
     if (prefs.hideBlocked && st.blocked) continue;
     out.push({type:'Feature', geometry:{type:'Point', coordinates:[a.lon, a.lat]},
@@ -299,7 +300,7 @@ async function loadData(){
     if (!r.ok) throw new Error(r.status);
     const d = await r.json();
     const o = {};
-    for (const [id, lat, lon, bi, addr, bank] of d.atms) o[id] = {id, lat, lon, brand:d.brands[bi], addr, bank:!!bank};
+    for (const [id, lat, lon, bi, addr, bank, old] of d.atms) o[id] = {id, lat, lon, brand:d.brands[bi], addr, bank:!!bank, old:old||''};
     osm = o;
     setStatus('');
     render();
@@ -400,7 +401,7 @@ function openAtm(id){
   selected = id; render();
   const b = BANKS[a.brand], st = status(id);
   const title = a.addr || a.name || 'Cajero ' + b.name;
-  const sub = [a.bank ? 'En oficina' : '', a.manual ? 'Añadido por ti' : '', distTxt(a)].filter(Boolean).join(' · ');
+  const sub = [a.old ? `Antes ${a.old}, puede que ya no exista` : '', a.bank ? 'En oficina' : '', a.manual ? 'Añadido por ti' : '', distTxt(a)].filter(Boolean).join(' · ');
   const state = st.blocked
     ? `<div class="state off">Bloqueado · ${st.left === 1 ? 'queda 1 día' : `quedan ${st.left} días`}<small>Fuiste el ${fmt(st.last)}. Vuelve a estar libre el ${fmt(st.until)}.</small></div>`
     : `<div class="state">Disponible${st.last ? `<small>Última vez: ${fmt(st.last)}</small>` : '<small>Aún no has ido</small>'}</div>`;
@@ -423,7 +424,7 @@ function openAtm(id){
     </div>
     ${hist.length ? `<div class="hist">Visitas: ${hist.slice(0,8).map(fmt).join(', ')}${hist.length>8?'…':''}</div>` : ''}
     ${hist.length ? `<button class="btn danger" style="margin-top:12px" data-a="clear">Borrar todos los fichajes de este cajero</button>` : ''}
-    ${a.manual ? `<button class="btn danger" style="margin-top:8px" data-a="del">Eliminar este cajero</button>` : ''}
+    ${a.manual ? `<button class="btn danger" style="margin-top:8px" data-a="del">Eliminar este cajero</button>` : `<button class="btn alt" style="margin-top:12px" data-a="gone">Aquí ya no hay cajero</button>`}
   `, 'atm:' + id);
 }
 
@@ -462,6 +463,10 @@ sheet.addEventListener('click', e => {
     delete mine[id]; delete visits[id]; save(K.mine, mine); save(K.visits, visits);
     closeSheet(); render(); return toast('Cajero eliminado');
   }
+  if (act === 'gone'){
+    gone[id] = todayStr(); save(K.gone, gone); closeSheet(); render(); return toast('Ocultado. Puedes recuperarlo desde el menú');
+  }
+  if (act === 'restoreGone'){ gone = {}; save(K.gone, gone); render(); closeSheet(); return toast('Cajeros ocultos recuperados'); }
   if (act === 'pickBrand'){
     addBrand = btn.dataset.b;
     sheet.querySelectorAll('.brands button').forEach(x => x.setAttribute('aria-pressed', x.dataset.b === addBrand));
@@ -515,6 +520,7 @@ $('menuBtn').onclick = () => {
         <span class="d">${r.st.blocked ? `${r.st.left} día${r.st.left===1?'':'s'}<br>` : 'Libre<br>'}${fmt(r.st.last)}</span></button></li>`;
     }).join('')}</ul>
     <label class="sw"><span>Ocultar cajeros bloqueados</span><input type="checkbox" id="hideBlocked" ${prefs.hideBlocked?'checked':''}></label>
+    ${Object.keys(gone).length ? `<button class="btn alt" style="margin:4px 0 10px" data-a="restoreGone">Volver a mostrar ${Object.keys(gone).length} cajero${Object.keys(gone).length===1?'':'s'} oculto${Object.keys(gone).length===1?'':'s'}</button>` : ''}
     <div class="sub" style="margin:6px 0 8px">Tus fichajes se guardan solo en este móvil. Haz una copia de vez en cuando.</div>
     <div class="grid2"><button class="btn alt" data-a="export">Exportar copia</button><button class="btn alt" data-a="import">Importar copia</button></div>
     <input type="file" id="importFile" accept="application/json,.json" hidden>
@@ -522,7 +528,7 @@ $('menuBtn').onclick = () => {
 };
 
 function doExport(){
-  const data = JSON.stringify({app:'cajeros', v:1, visits, mine}, null, 1);
+  const data = JSON.stringify({app:'cajeros', v:1, visits, mine, gone}, null, 1);
   const name = `cajeros-${todayStr()}.json`;
   try {
     const file = new File([data], name, {type:'application/json'});
@@ -541,6 +547,8 @@ function doImport(file){
       const v = visits[id] || (visits[id] = []);
       for (const x of arr) if (/^\d{4}-\d{2}-\d{2}$/.test(x) && !v.includes(x)) v.push(x);
     }
+    for (const [id, g] of Object.entries(d.gone || {})) if (typeof g === 'string') gone[id] = g;
+    save(K.gone, gone);
     for (const [id, a] of Object.entries(d.mine || {})) if (a && BANKS[a.brand] && typeof a.lat === 'number') mine[id] = Object.assign({}, a, {id});
     save(K.visits, visits); save(K.mine, mine); render(); closeSheet(); toast('Copia importada');
   }).catch(() => toast('Ese archivo no es una copia válida'));

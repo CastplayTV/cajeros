@@ -3,7 +3,19 @@ OpenStreetMap (Overpass API) and write a compact data/cajeros.json."""
 import json, os, re, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timezone
 
-RE = "caixabank|la ?caixa|sabadell|bbva|santander"
+# Current brands plus banks they absorbed, which OpenStreetMap often still shows
+# under the old name (Bankia -> CaixaBank, Popular/Banesto -> Santander, ...).
+RE = ("caixabank|la ?caixa|servicaixa|^caixa$|bankia|caja ?madrid|bancaja|banco de valencia|cajasol|"
+      "sabadell|banco cam|^cam$|caja mediterr|"
+      "bbva|bilbao vizcaya|catalunya ?caixa|catalunya ?banc|unnim|"
+      "santander|banesto|banco popular|^popular$")
+LEGACY = [  # (regex, brand, old name shown to the user)
+    (r"bankia", "caixa", "Bankia"), (r"caja ?madrid", "caixa", "Caja Madrid"), (r"bancaja", "caixa", "Bancaja"),
+    (r"banco de valencia", "caixa", "Banco de Valencia"), (r"cajasol", "caixa", "Cajasol"),
+    (r"banco cam|^cam$|caja mediterr", "sabadell", "CAM"),
+    (r"catalunya ?caixa|catalunya ?banc", "bbva", "CatalunyaCaixa"), (r"unnim", "bbva", "Unnim"),
+    (r"banesto", "santander", "Banesto"), (r"banco popular|^popular$", "santander", "Banco Popular"),
+]
 BRANDS = ["caixa", "sabadell", "bbva", "santander"]
 ENDPOINTS = [
     "https://overpass-api.de/api/interpreter",
@@ -20,12 +32,16 @@ def q():
             + "".join(parts) + ");out center tags;")
 
 def brand_of(t):
-    s = " ".join(filter(None, [t.get("brand"), t.get("operator"), t.get("name"), t.get("brand:es")])).lower()
-    if re.search(r"caixabank|\bla ?caixa\b", s): return "caixa"
-    if "sabadell" in s: return "sabadell"
-    if "bbva" in s: return "bbva"
-    if "santander" in s: return "santander"
-    return None
+    """-> (brand, old_name) or (None, None)."""
+    vals = [v.lower().strip() for v in (t.get("brand"), t.get("operator"), t.get("name"), t.get("brand:es")) if v]
+    s = " ".join(vals)
+    if re.search(r"caixabank|\bla ?caixa\b|servicaixa", s) or "caixa" in vals: return "caixa", ""
+    if "sabadell" in s: return "sabadell", ""
+    if "bbva" in s or "bilbao vizcaya" in s: return "bbva", ""
+    if "santander" in s: return "santander", ""
+    for rx, b, old in LEGACY:
+        if any(re.search(rx, v) for v in vals): return b, old
+    return None, None
 
 def fetch():
     body = urllib.parse.urlencode({"data": q()}).encode()
@@ -53,12 +69,12 @@ def main():
     atms, banks = [], []
     for el in fetch():
         t = el.get("tags", {})
-        b = brand_of(t)
+        b, old = brand_of(t)
         lat = el.get("lat", el.get("center", {}).get("lat"))
         lon = el.get("lon", el.get("center", {}).get("lon"))
         if not b or lat is None: continue
         row = [el["type"][0] + str(el["id"]), round(lat, 6), round(lon, 6), BRANDS.index(b), addr(t),
-               1 if t.get("amenity") == "bank" else 0]
+               1 if t.get("amenity") == "bank" else 0, old]
         (banks if row[5] else atms).append(row)
     near = lambda a, b: abs(a[1] - b[1]) < 0.0004 and abs(a[2] - b[2]) < 0.0005
     # bank office without a mapped ATM of the same brand next to it -> keep as ATM spot
