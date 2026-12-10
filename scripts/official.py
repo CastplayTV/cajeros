@@ -2,7 +2,7 @@
 (Barcelona + Girona provinces). Same endpoints the open-data project
 All The Places uses. Each source is optional: if one fails, the OSM data
 for that bank is kept instead."""
-import json, math, re, time, urllib.parse, urllib.request
+import json, math, os, re, time, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 
 # Barcelona + Girona provinces (bounding box)
@@ -117,7 +117,20 @@ def sabadell():
                 out[f"sb{o.get('numero')}{kind[0]}"] = [la, lo, addr(o.get("direccion"), ""), 1 if kind == "oficinas" else 0]
     return out
 
-SOURCES = {"caixa": caixabank, "santander": santander, "sabadell": sabadell}
+# ---------------- BBVA ----------------
+# BBVA's locator can't be queried from a script, so this list was collected once
+# from bbva.es with a browser (postcode by postcode) and is kept in the repo.
+def bbva():
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bbva_bcn_gi.json")
+    with open(path, encoding="utf-8") as f:
+        pts = json.load(f)["points"]
+    out = {}
+    for la, lo, street, city in pts:
+        if inside(la, lo):
+            out["bb%d_%d" % (round(la * 1e5), round(lo * 1e5))] = [la, lo, addr(street, city), 0]
+    return out
+
+SOURCES = {"caixa": caixabank, "santander": santander, "sabadell": sabadell, "bbva": bbva}
 
 def dedupe(rows):
     """Drop a branch when an ATM (or another branch) of the same list is within ~30 m."""
