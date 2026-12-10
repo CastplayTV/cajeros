@@ -97,7 +97,20 @@ def main():
     if off:
         a = official.AREA
         inside = lambda r: a[0] <= r[1] <= a[1] and a[2] <= r[2] <= a[3]
-        rows = [r for r in rows if not (BRANDS[r[3]] in off and inside(r))]
+        # keep OSM points that the official list doesn't already have within ~60 m
+        offgrid = {}
+        for b, pts in off.items():
+            for la, lo, *_ in pts.values():
+                offgrid.setdefault((BRANDS.index(b), round(la, 2), round(lo, 2)), []).append((la, lo))
+        def covered(r):
+            for dy in (-0.01, 0, 0.01):
+                for dx in (-0.01, 0, 0.01):
+                    for la, lo in offgrid.get((r[3], round(r[1] + dy, 2), round(r[2] + dx, 2)), []):
+                        if abs(la - r[1]) < 0.00055 and abs(lo - r[2]) < 0.00075: return True
+            return False
+        before = len(rows)
+        rows = [r for r in rows if not (BRANDS[r[3]] in off and inside(r) and covered(r))]
+        print(f"OSM points replaced by official ones: {before - len(rows)}")
         for b, pts in off.items():
             for k, (la, lo, ad, br) in pts.items():
                 rows.append([k, round(la, 6), round(lo, 6), BRANDS.index(b), ad, br, ""])

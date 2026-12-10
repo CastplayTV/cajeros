@@ -39,7 +39,8 @@ def caixabank():
         root = ET.fromstring(txt)
         items = root.findall("centro")
         time.sleep(0.4)
-        if len(items) >= 200 and depth < 12:
+        print(f"  caixabank box {lat1:.3f},{lon1:.3f} d{depth}: {len(items)}") if depth < 3 else None
+        if len(items) >= 100 and depth < 12:
             lm, om = (lat1 + lat2) / 2, (lon1 + lon2) / 2
             for b in ((lat1, lm, lon1, om), (lat1, lm, om, lon2), (lm, lat2, lon1, om), (lm, lat2, om, lon2)):
                 box(*b, depth=depth + 1)
